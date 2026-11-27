@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">یادداشت</string>
+    <string name="btn_new">جدید</string>
+    <string name="btn_history">تاریخچه</string>
+    <string name="hint_write_note">اینجا بنویسید…</string>
+    <string name="history_title">تاریخچه یادداشت‌ها</string>
+    <string name="history_empty">هنوز یادداشتی ذخیره نشده است.</string>
+    <string name="untitled_note">یادداشت بدون متن</string>
+    <string name="active_badge">در حال نمایش</string>
+    <string name="cd_delete_note">حذف یادداشت</string>
+    <string name="cd_close_app">بستن برنامه</string>
+    <string name="copyright_notice">© محمد حسن آینه‌ساز • ainesaz@gmail.com</string>
+</resources>

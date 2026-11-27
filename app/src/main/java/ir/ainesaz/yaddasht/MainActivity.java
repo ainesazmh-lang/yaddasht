@@ -1,0 +1,342 @@
+/*
+ * Copyright (c) 2026 Mohammad Hassan Ainesaz (محمد حسن آینه‌ساز)
+ * Email: ainesaz@gmail.com
+ * All rights reserved.
+ */
+package ir.ainesaz.yaddasht;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.BaseAdapter;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends Activity {
+
+    private NoteStore store;
+    private List<NoteItem> notes = new ArrayList<>();
+    private NoteItem currentNote;
+
+    private EditText etNote;
+    private TextView tvHistoryCount;
+
+    private boolean suppressTextWatcher = false;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            View decor = getWindow().getDecorView();
+            decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
+
+        store = new NoteStore(this);
+        etNote = findViewById(R.id.etNote);
+        tvHistoryCount = findViewById(R.id.tvHistoryCount);
+
+        View btnNewNote = findViewById(R.id.btnNewNote);
+        View btnHistory = findViewById(R.id.btnHistory);
+        ImageButton btnDeleteCurrent = findViewById(R.id.btnDeleteCurrent);
+        ImageButton btnClose = findViewById(R.id.btnClose);
+
+        loadInitialState();
+
+        etNote.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (suppressTextWatcher) {
+                    return;
+                }
+                saveCurrentEditorText(s.toString());
+            }
+        });
+
+        btnNewNote.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onNewNoteClicked();
+            }
+        });
+
+        btnHistory.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showHistoryDialog();
+            }
+        });
+
+        btnDeleteCurrent.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                deleteNoteImmediately(currentNote.id);
+            }
+        });
+
+        btnClose.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                persistState();
+                finish();
+            }
+        });
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        persistState();
+    }
+
+    private void loadInitialState() {
+        notes = store.loadNotes();
+        String activeId = store.getActiveNoteId();
+        NoteItem found = null;
+
+        if (activeId != null) {
+            for (NoteItem item : notes) {
+                if (activeId.equals(item.id)) {
+                    found = item;
+                    break;
+                }
+            }
+        }
+
+        if (found == null && !notes.isEmpty()) {
+            found = notes.get(0);
+        }
+
+        if (found == null) {
+            currentNote = store.createBlankNote();
+            store.setActiveNoteId(currentNote.id);
+        } else {
+            currentNote = found;
+            store.setActiveNoteId(currentNote.id);
+        }
+
+        displayCurrentNote();
+        updateHistoryCountLabel();
+    }
+
+    private void displayCurrentNote() {
+        suppressTextWatcher = true;
+        etNote.setText(currentNote.text);
+        etNote.setSelection(etNote.getText().length());
+        etNote.requestFocus();
+        suppressTextWatcher = false;
+    }
+
+    private void saveCurrentEditorText(String text) {
+        currentNote.text = text;
+        currentNote.updatedAt = System.currentTimeMillis();
+
+        boolean existsInList = false;
+        for (int i = 0; i < notes.size(); i++) {
+            if (notes.get(i).id.equals(currentNote.id)) {
+                existsInList = true;
+                break;
+            }
+        }
+
+        if (!text.trim().isEmpty()) {
+            if (!existsInList) {
+                notes.add(0, currentNote);
+            }
+        } else if (existsInList) {
+            removeById(currentNote.id);
+        }
+
+        persistState();
+        updateHistoryCountLabel();
+    }
+
+    private void onNewNoteClicked() {
+        if (currentNote.text.trim().isEmpty()) {
+            etNote.requestFocus();
+            return;
+        }
+        persistState();
+        currentNote = store.createBlankNote();
+        store.setActiveNoteId(currentNote.id);
+        displayCurrentNote();
+        updateHistoryCountLabel();
+    }
+
+    private void deleteNoteImmediately(String noteId) {
+        boolean deletingCurrent = currentNote != null && currentNote.id.equals(noteId);
+        removeById(noteId);
+
+        if (deletingCurrent) {
+            if (!notes.isEmpty()) {
+                NoteStore.sortNewestFirst(notes);
+                currentNote = notes.get(0);
+            } else {
+                currentNote = store.createBlankNote();
+            }
+            store.setActiveNoteId(currentNote.id);
+            displayCurrentNote();
+        }
+
+        persistState();
+        updateHistoryCountLabel();
+    }
+
+    private void removeById(String noteId) {
+        for (int i = notes.size() - 1; i >= 0; i--) {
+            if (notes.get(i).id.equals(noteId)) {
+                notes.remove(i);
+            }
+        }
+    }
+
+    private void persistState() {
+        store.saveNotes(notes);
+        if (currentNote != null) {
+            store.setActiveNoteId(currentNote.id);
+        }
+    }
+
+    private void updateHistoryCountLabel() {
+        String base = getString(R.string.btn_history);
+        if (notes.isEmpty()) {
+            tvHistoryCount.setText(base);
+        } else {
+            tvHistoryCount.setText(base + " (" + PersianDateUtil.toPersianDigits(String.valueOf(notes.size())) + ")");
+        }
+    }
+
+    private void showHistoryDialog() {
+        final Dialog dialog = new Dialog(this, R.style.HistoryDialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_history);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+
+        final ListView lvHistory = dialog.findViewById(R.id.lvHistory);
+        final TextView tvEmpty = dialog.findViewById(R.id.tvEmptyHistory);
+        ImageButton btnCloseHistory = dialog.findViewById(R.id.btnCloseHistory);
+
+        btnCloseHistory.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+
+        NoteStore.sortNewestFirst(notes);
+
+        final HistoryAdapter adapter = new HistoryAdapter(dialog, lvHistory, tvEmpty);
+        lvHistory.setAdapter(adapter);
+        refreshDialogEmptyState(lvHistory, tvEmpty);
+
+        dialog.show();
+    }
+
+    private void refreshDialogEmptyState(ListView lv, TextView tvEmpty) {
+        if (notes.isEmpty()) {
+            lv.setVisibility(View.GONE);
+            tvEmpty.setVisibility(View.VISIBLE);
+        } else {
+            lv.setVisibility(View.VISIBLE);
+            tvEmpty.setVisibility(View.GONE);
+        }
+    }
+
+    private class HistoryAdapter extends BaseAdapter {
+        private final Dialog dialog;
+        private final ListView listView;
+        private final TextView emptyView;
+
+        HistoryAdapter(Dialog dialog, ListView listView, TextView emptyView) {
+            this.dialog = dialog;
+            this.listView = listView;
+            this.emptyView = emptyView;
+        }
+
+        @Override
+        public int getCount() {
+            return notes.size();
+        }
+
+        @Override
+        public NoteItem getItem(int position) {
+            return notes.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            View view = convertView;
+            if (view == null) {
+                view = LayoutInflater.from(MainActivity.this).inflate(R.layout.item_history_note, parent, false);
+            }
+
+            final NoteItem item = getItem(position);
+            View itemRoot = view.findViewById(R.id.itemRoot);
+            TextView tvTitle = view.findViewById(R.id.tvNoteTitle);
+            TextView tvMeta = view.findViewById(R.id.tvNoteMeta);
+            ImageButton btnDelete = view.findViewById(R.id.btnDeleteItem);
+
+            boolean isActive = currentNote != null && item.id.equals(currentNote.id);
+            itemRoot.setBackgroundResource(isActive ? R.drawable.bg_history_item_active : R.drawable.bg_history_item);
+
+            tvTitle.setText(item.getFirstLine(getString(R.string.untitled_note)));
+            String dateStr = PersianDateUtil.formatTimestamp(item.updatedAt);
+            if (isActive) {
+                tvMeta.setText(getString(R.string.active_badge) + "  •  " + dateStr);
+            } else {
+                tvMeta.setText(dateStr);
+            }
+
+            itemRoot.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    currentNote = item;
+                    store.setActiveNoteId(currentNote.id);
+                    displayCurrentNote();
+                    dialog.dismiss();
+                }
+            });
+
+            btnDelete.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    deleteNoteImmediately(item.id);
+                    notifyDataSetChanged();
+                    refreshDialogEmptyState(listView, emptyView);
+                }
+            });
+
+            return view;
+        }
+    }
+}
