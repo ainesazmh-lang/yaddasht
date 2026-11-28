@@ -3,7 +3,7 @@
     android:id="@+id/dialogHistoryRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_dialog_card_navy"
+    android:background="@drawable/bg_dialog_card_amber"
     android:layoutDirection="rtl"
     android:orientation="vertical"
     android:padding="16dp">
@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/history_title"
-            android:textColor="@color/navy_text_primary"
+            android:textColor="@color/amber_text_primary"
             android:textSize="16dp"
             android:textStyle="bold" />
 
@@ -38,7 +38,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/navy_divider" />
+        android:background="@color/amber_divider" />
 
     <TextView
         android:id="@+id/tvEmptyHistory"
@@ -48,7 +48,7 @@
         android:paddingTop="28dp"
         android:paddingBottom="28dp"
         android:text="@string/history_empty"
-        android:textColor="@color/navy_text_secondary"
+        android:textColor="@color/amber_text_secondary"
         android:textSize="14dp"
         android:visibility="gone" />
 

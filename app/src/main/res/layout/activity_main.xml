@@ -3,7 +3,7 @@
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/navy_bg_paper"
+    android:background="@color/amber_bg_paper"
     android:layoutDirection="rtl"
     android:orientation="vertical">
 
@@ -12,7 +12,7 @@
         android:id="@+id/headerContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/navy_bg_header"
+        android:background="@color/amber_bg_header"
         android:orientation="vertical">
 
         <!-- Row 1: +New, Quick Mic (44dp borderless), History (borderless), Help ? (bare), Trash, Close -->
@@ -28,7 +28,7 @@
                 android:id="@+id/btnNewNote"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
-                android:background="@drawable/bg_btn_primary_navy"
+                android:background="@drawable/bg_btn_primary_amber"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
@@ -64,7 +64,7 @@
                 android:contentDescription="@string/cd_voice_input"
                 android:padding="8dp"
                 android:scaleType="centerInside"
-                android:src="@drawable/ic_mic_navy" />
+                android:src="@drawable/ic_mic_amber" />
 
             <LinearLayout
                 android:id="@+id/btnHistory"
@@ -94,7 +94,7 @@
                     android:maxLines="1"
                     android:singleLine="true"
                     android:text="@string/btn_history"
-                    android:textColor="@color/navy_text_primary"
+                    android:textColor="@color/amber_text_primary"
                     android:textSize="12.5dp" />
             </LinearLayout>
 
@@ -136,14 +136,14 @@
                 android:src="@drawable/ic_close" />
         </LinearLayout>
 
-        <!-- Hairline Divider 1 (between Row 1 and Row 2) -->
+        <!-- Hairline Divider 1 -->
         <View
             android:id="@+id/dividerHeaderMid"
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="@color/navy_divider" />
+            android:background="@color/amber_divider" />
 
-        <!-- Row 2: Auto-voice Checkbox (right) + Theme Switch + Zoom In / Zoom Out (left, borderless) -->
+        <!-- Row 2: Auto-voice Checkbox + Theme Switch + Zoom In / Zoom Out -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="40dp"
@@ -157,7 +157,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:buttonTint="@color/navy_accent"
+                android:buttonTint="@color/amber_accent"
                 android:ellipsize="end"
                 android:gravity="center_vertical|start"
                 android:maxLines="1"
@@ -165,7 +165,7 @@
                 android:paddingEnd="4dp"
                 android:singleLine="true"
                 android:text="@string/cb_auto_voice"
-                android:textColor="@color/navy_text_primary"
+                android:textColor="@color/amber_text_primary"
                 android:textSize="11.5dp" />
 
             <ImageButton
@@ -177,7 +177,7 @@
                 android:contentDescription="@string/cd_theme_toggle"
                 android:padding="3dp"
                 android:scaleType="centerInside"
-                android:src="@drawable/ic_theme_switch_navy" />
+                android:src="@drawable/ic_theme_switch_amber" />
 
             <ImageButton
                 android:id="@+id/btnZoomIn"
@@ -201,12 +201,12 @@
                 android:src="@drawable/ic_zoom_out" />
         </LinearLayout>
 
-        <!-- Hairline Divider 2 (below Header) -->
+        <!-- Hairline Divider 2 -->
         <View
             android:id="@+id/dividerHeaderBottom"
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="@color/navy_divider" />
+            android:background="@color/amber_divider" />
     </LinearLayout>
 
     <!-- Plain, Lineless Note Canvas + Floating Continuous Mic Button (Bottom-Right) -->
@@ -229,7 +229,7 @@
             android:paddingEnd="18dp"
             android:paddingBottom="88dp"
             android:scrollbars="vertical"
-            android:textColor="@color/navy_text_primary"
+            android:textColor="@color/amber_text_primary"
             android:textColorHint="@color/text_hint"
             android:textDirection="anyRtl"
             android:textSize="18sp" />
@@ -242,7 +242,7 @@
             android:layout_marginLeft="14dp"
             android:layout_marginRight="86dp"
             android:layout_marginBottom="20dp"
-            android:background="@drawable/bg_listening_pill"
+            android:background="@drawable/bg_listening_pill_amber"
             android:ellipsize="start"
             android:maxLines="2"
             android:paddingStart="12dp"
@@ -250,7 +250,7 @@
             android:paddingEnd="12dp"
             android:paddingBottom="7dp"
             android:text="@string/listening_status"
-            android:textColor="@color/danger_red_active"
+            android:textColor="@color/amber_text_primary"
             android:textDirection="anyRtl"
             android:textSize="12dp"
             android:visibility="gone" />
@@ -262,7 +262,7 @@
             android:layout_gravity="bottom|right"
             android:layout_marginRight="16dp"
             android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_fab_navy"
+            android:background="@drawable/bg_fab_amber"
             android:contentDescription="@string/cd_continuous_voice"
             android:elevation="6dp"
             android:padding="15dp"

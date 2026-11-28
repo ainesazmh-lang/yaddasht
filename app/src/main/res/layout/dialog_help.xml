@@ -3,7 +3,7 @@
     android:id="@+id/dialogHelpRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_dialog_card_navy"
+    android:background="@drawable/bg_dialog_card_amber"
     android:layoutDirection="rtl"
     android:orientation="vertical"
     android:padding="16dp">
@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/help_title"
-            android:textColor="@color/navy_text_primary"
+            android:textColor="@color/amber_text_primary"
             android:textSize="16dp"
             android:textStyle="bold" />
 
@@ -38,27 +38,89 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/navy_divider" />
+        android:background="@color/amber_divider" />
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="10dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:lineSpacingMultiplier="1.35"
-            android:text="@string/help_body"
-            android:textColor="@color/navy_text_primary"
-            android:textDirection="rtl"
-            android:textSize="13.5dp" />
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingMultiplier="1.35"
+                android:text="@string/help_body"
+                android:textColor="@color/amber_text_primary"
+                android:textDirection="rtl"
+                android:textSize="13dp" />
+
+            <!-- Bordered Voluntary Support Card with Copy Button -->
+            <LinearLayout
+                android:id="@+id/supportBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_support_box_amber"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingMultiplier="1.3"
+                    android:text="@string/support_text"
+                    android:textColor="@color/amber_text_primary"
+                    android:textDirection="rtl"
+                    android:textSize="12dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:layoutDirection="ltr"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:letterSpacing="0.06"
+                        android:text="@string/support_card_display"
+                        android:textColor="@color/amber_text_primary"
+                        android:textSize="14dp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnCopyCard"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:background="@drawable/bg_btn_primary_amber"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:text="@string/btn_copy_card"
+                        android:textColor="@color/white"
+                        android:textSize="12dp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
     </ScrollView>
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"

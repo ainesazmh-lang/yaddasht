@@ -109,7 +109,7 @@ public class NoteStore {
     }
 
     public int getThemeMode() {
-        return prefs.getInt(KEY_THEME_MODE, THEME_NAVY);
+        return prefs.getInt(KEY_THEME_MODE, THEME_AMBER);
     }
 
     public void setThemeMode(int mode) {

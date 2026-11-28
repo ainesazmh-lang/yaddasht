@@ -9,6 +9,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -66,7 +68,7 @@ public class MainActivity extends Activity {
 
     private boolean suppressTextWatcher = false;
     private float currentFontSizeSp = NoteStore.DEFAULT_FONT_SIZE_SP;
-    private int currentThemeMode = NoteStore.THEME_NAVY;
+    private int currentThemeMode = NoteStore.THEME_AMBER;
 
     // Auto-voice on launch & return from background (Back / Home)
     private boolean launchingQuickVoice = false;
@@ -223,9 +225,9 @@ public class MainActivity extends Activity {
         btnThemeToggle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                currentThemeMode = (currentThemeMode == NoteStore.THEME_NAVY)
-                        ? NoteStore.THEME_AMBER
-                        : NoteStore.THEME_NAVY;
+                currentThemeMode = (currentThemeMode == NoteStore.THEME_AMBER)
+                        ? NoteStore.THEME_NAVY
+                        : NoteStore.THEME_AMBER;
                 store.setThemeMode(currentThemeMode);
                 applyTheme();
             }
@@ -295,7 +297,7 @@ public class MainActivity extends Activity {
         }, 260);
     }
 
-    // --- Theme Switching (Design 3 Navy vs Warm Amber) ---
+    // --- Theme Switching (Default Warm Amber vs Executive Navy) ---
 
     private void applyTheme() {
         boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
@@ -323,6 +325,9 @@ public class MainActivity extends Activity {
         cbAutoVoice.setTextColor(textPrimary);
         cbAutoVoice.setButtonTintList(ColorStateList.valueOf(accent));
         etNote.setTextColor(textPrimary);
+
+        tvListeningStatus.setBackgroundResource(isAmber ? R.drawable.bg_listening_pill_amber : R.drawable.bg_listening_pill_navy);
+        tvListeningStatus.setTextColor(textPrimary);
 
         if (!isContinuousListening) {
             btnContinuousVoice.setBackgroundResource(isAmber ? R.drawable.bg_fab_amber : R.drawable.bg_fab_navy);
@@ -379,7 +384,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // --- Continuous Voice Input (Bottom-Right FAB: Live Partial Results + Pulse + Silent Restart) ---
+    // --- Continuous Voice Input (Bottom-Right FAB: Calm Emerald + Live Partial Results + Silent Restart) ---
 
     private void requestAndStartContinuousVoice() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
@@ -469,8 +474,10 @@ public class MainActivity extends Activity {
     private void updateContinuousMicUi(boolean listening) {
         boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
         if (listening) {
-            btnContinuousVoice.setBackgroundResource(R.drawable.bg_fab_active);
+            btnContinuousVoice.setBackgroundResource(R.drawable.bg_fab_recording);
             btnContinuousVoice.setImageResource(R.drawable.ic_stop_white);
+            tvListeningStatus.setBackgroundResource(isAmber ? R.drawable.bg_listening_pill_amber : R.drawable.bg_listening_pill_navy);
+            tvListeningStatus.setTextColor(getColorCompat(isAmber ? R.color.amber_text_primary : R.color.navy_text_primary));
             tvListeningStatus.setText(R.string.listening_status);
             tvListeningStatus.setVisibility(View.VISIBLE);
         } else {
@@ -757,13 +764,19 @@ public class MainActivity extends Activity {
         dialog.setContentView(R.layout.dialog_help);
 
         View root = dialog.findViewById(R.id.dialogHelpRoot);
+        View supportBox = dialog.findViewById(R.id.supportBox);
+        TextView btnCopyCard = dialog.findViewById(R.id.btnCopyCard);
+
         boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
         root.setBackgroundResource(isAmber ? R.drawable.bg_dialog_card_amber : R.drawable.bg_dialog_card_navy);
+        supportBox.setBackgroundResource(isAmber ? R.drawable.bg_support_box_amber : R.drawable.bg_support_box_navy);
+        btnCopyCard.setBackgroundResource(isAmber ? R.drawable.bg_btn_primary_amber : R.drawable.bg_btn_primary_navy);
 
         Window window = dialog.getWindow();
         if (window != null) {
             int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
-            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+            int maxHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.80f);
+            window.setLayout(width, maxHeight);
         }
 
         ImageButton btnCloseHelp = dialog.findViewById(R.id.btnCloseHelp);
@@ -771,6 +784,18 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 dialog.dismiss();
+            }
+        });
+
+        btnCopyCard.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    ClipData clip = ClipData.newPlainText("CardNumber", getString(R.string.support_card_raw));
+                    clipboard.setPrimaryClip(clip);
+                    Toast.makeText(MainActivity.this, R.string.card_copied_toast, Toast.LENGTH_SHORT).show();
+                }
             }
         });
 
