@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mohammad Hassan Ainesaz (محمد حسن آینه‌ساز)
+ * Copyright (c) 2026 Mohammad Ainesaz (محمد آینه‌ساز)
  * Email: ainesaz@gmail.com
  * All rights reserved.
  */
@@ -9,8 +9,11 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -47,24 +50,47 @@ public class MainActivity extends Activity {
     private List<NoteItem> notes = new ArrayList<>();
     private NoteItem currentNote;
 
+    private View rootContainer;
+    private View headerContainer;
+    private View dividerHeaderMid;
+    private View dividerHeaderBottom;
+    private View btnNewNote;
+    private ImageButton btnQuickVoice;
+    private ImageButton btnThemeToggle;
+    private ImageButton btnContinuousVoice;
     private EditText etNote;
     private TextView tvHistoryCount;
     private CheckBox cbAutoVoice;
-    private ImageButton btnContinuousVoice;
     private TextView tvListeningStatus;
+    private TextView tvCopyrightFooter;
 
     private boolean suppressTextWatcher = false;
     private float currentFontSizeSp = NoteStore.DEFAULT_FONT_SIZE_SP;
+    private int currentThemeMode = NoteStore.THEME_NAVY;
 
+    // Auto-voice on launch & return from background (Back / Home)
+    private boolean launchingQuickVoice = false;
+    private boolean wentToBackground = false;
+
+    // Continuous in-app SpeechRecognizer + silent restart beep muting
     private SpeechRecognizer speechRecognizer;
     private boolean isContinuousListening = false;
+    private AudioManager audioManager;
+    private boolean isBeepMuted = false;
+
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable restartListeningRunnable = new Runnable() {
         @Override
         public void run() {
             if (isContinuousListening && !isFinishing()) {
-                beginRecognizerSession();
+                beginRecognizerSession(true);
             }
+        }
+    };
+    private final Runnable unmuteBeepRunnable = new Runnable() {
+        @Override
+        public void run() {
+            unmuteBeepIfNeeded();
         }
     };
 
@@ -79,15 +105,24 @@ public class MainActivity extends Activity {
         }
 
         store = new NoteStore(this);
+        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+
+        rootContainer = findViewById(R.id.rootContainer);
+        headerContainer = findViewById(R.id.headerContainer);
+        dividerHeaderMid = findViewById(R.id.dividerHeaderMid);
+        dividerHeaderBottom = findViewById(R.id.dividerHeaderBottom);
+        btnNewNote = findViewById(R.id.btnNewNote);
+        btnQuickVoice = findViewById(R.id.btnQuickVoice);
+        btnThemeToggle = findViewById(R.id.btnThemeToggle);
+        btnContinuousVoice = findViewById(R.id.btnContinuousVoice);
         etNote = findViewById(R.id.etNote);
         tvHistoryCount = findViewById(R.id.tvHistoryCount);
         cbAutoVoice = findViewById(R.id.cbAutoVoice);
-        btnContinuousVoice = findViewById(R.id.btnContinuousVoice);
         tvListeningStatus = findViewById(R.id.tvListeningStatus);
+        tvCopyrightFooter = findViewById(R.id.tvCopyrightFooter);
 
-        View btnNewNote = findViewById(R.id.btnNewNote);
-        ImageButton btnQuickVoice = findViewById(R.id.btnQuickVoice);
         View btnHistory = findViewById(R.id.btnHistory);
+        ImageButton btnHelp = findViewById(R.id.btnHelp);
         ImageButton btnDeleteCurrent = findViewById(R.id.btnDeleteCurrent);
         ImageButton btnClose = findViewById(R.id.btnClose);
         ImageButton btnZoomIn = findViewById(R.id.btnZoomIn);
@@ -95,6 +130,9 @@ public class MainActivity extends Activity {
 
         currentFontSizeSp = store.getFontSizeSp();
         etNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, currentFontSizeSp);
+
+        currentThemeMode = store.getThemeMode();
+        applyTheme();
 
         cbAutoVoice.setChecked(store.isAutoVoiceEnabled());
         cbAutoVoice.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -157,6 +195,14 @@ public class MainActivity extends Activity {
             }
         });
 
+        btnHelp.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                stopContinuousVoice();
+                showHelpDialog();
+            }
+        });
+
         btnDeleteCurrent.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -171,6 +217,17 @@ public class MainActivity extends Activity {
                 stopContinuousVoice();
                 persistState();
                 finish();
+            }
+        });
+
+        btnThemeToggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                currentThemeMode = (currentThemeMode == NoteStore.THEME_NAVY)
+                        ? NoteStore.THEME_AMBER
+                        : NoteStore.THEME_NAVY;
+                store.setThemeMode(currentThemeMode);
+                applyTheme();
             }
         });
 
@@ -189,14 +246,18 @@ public class MainActivity extends Activity {
         });
 
         if (savedInstanceState == null && store.isAutoVoiceEnabled()) {
-            mainHandler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    if (!isFinishing()) {
-                        startPersianQuickVoiceInput();
-                    }
-                }
-            }, 280);
+            scheduleAutoQuickVoice();
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (wentToBackground) {
+            wentToBackground = false;
+            if (store.isAutoVoiceEnabled() && !launchingQuickVoice) {
+                scheduleAutoQuickVoice();
+            }
         }
     }
 
@@ -208,10 +269,71 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        if (!launchingQuickVoice) {
+            wentToBackground = true;
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         mainHandler.removeCallbacksAndMessages(null);
+        unmuteBeepIfNeeded();
         destroyRecognizer();
+    }
+
+    private void scheduleAutoQuickVoice() {
+        mainHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!isFinishing() && !isContinuousListening && !launchingQuickVoice) {
+                    startPersianQuickVoiceInput();
+                }
+            }
+        }, 260);
+    }
+
+    // --- Theme Switching (Design 3 Navy vs Warm Amber) ---
+
+    private void applyTheme() {
+        boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
+
+        int bgPaper = getColorCompat(isAmber ? R.color.amber_bg_paper : R.color.navy_bg_paper);
+        int bgHeader = getColorCompat(isAmber ? R.color.amber_bg_header : R.color.navy_bg_header);
+        int divider = getColorCompat(isAmber ? R.color.amber_divider : R.color.navy_divider);
+        int accent = getColorCompat(isAmber ? R.color.amber_accent : R.color.navy_accent);
+        int textPrimary = getColorCompat(isAmber ? R.color.amber_text_primary : R.color.navy_text_primary);
+
+        rootContainer.setBackgroundColor(bgPaper);
+        headerContainer.setBackgroundColor(bgHeader);
+        dividerHeaderMid.setBackgroundColor(divider);
+        dividerHeaderBottom.setBackgroundColor(divider);
+        tvCopyrightFooter.setBackgroundColor(bgPaper);
+
+        getWindow().setStatusBarColor(bgHeader);
+        getWindow().setNavigationBarColor(bgPaper);
+
+        btnNewNote.setBackgroundResource(isAmber ? R.drawable.bg_btn_primary_amber : R.drawable.bg_btn_primary_navy);
+        btnQuickVoice.setImageResource(isAmber ? R.drawable.ic_mic_amber : R.drawable.ic_mic_navy);
+        btnThemeToggle.setImageResource(isAmber ? R.drawable.ic_theme_switch_amber : R.drawable.ic_theme_switch_navy);
+
+        tvHistoryCount.setTextColor(textPrimary);
+        cbAutoVoice.setTextColor(textPrimary);
+        cbAutoVoice.setButtonTintList(ColorStateList.valueOf(accent));
+        etNote.setTextColor(textPrimary);
+
+        if (!isContinuousListening) {
+            btnContinuousVoice.setBackgroundResource(isAmber ? R.drawable.bg_fab_amber : R.drawable.bg_fab_navy);
+        }
+    }
+
+    private int getColorCompat(int resId) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            return getColor(resId);
+        }
+        return getResources().getColor(resId);
     }
 
     private void adjustFontSize(float delta) {
@@ -232,8 +354,10 @@ public class MainActivity extends Activity {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR");
         intent.putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt));
         try {
+            launchingQuickVoice = true;
             startActivityForResult(intent, REQ_QUICK_VOICE);
         } catch (ActivityNotFoundException e) {
+            launchingQuickVoice = false;
             Toast.makeText(this, R.string.voice_not_available, Toast.LENGTH_SHORT).show();
         }
     }
@@ -241,18 +365,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_QUICK_VOICE && resultCode == RESULT_OK && data != null) {
-            ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-            if (results != null && !results.isEmpty()) {
-                String spoken = results.get(0);
-                if (spoken != null && !spoken.trim().isEmpty()) {
-                    insertSpokenText(spoken.trim());
+        if (requestCode == REQ_QUICK_VOICE) {
+            launchingQuickVoice = false;
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (results != null && !results.isEmpty()) {
+                    String spoken = results.get(0);
+                    if (spoken != null && !spoken.trim().isEmpty()) {
+                        insertSpokenText(spoken.trim());
+                    }
                 }
             }
         }
     }
 
-    // --- Continuous Voice Input (Bottom-Right FAB: In-App SpeechRecognizer) ---
+    // --- Continuous Voice Input (Bottom-Right FAB: Live Partial Results + Pulse + Silent Restart) ---
 
     private void requestAndStartContinuousVoice() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
@@ -282,12 +409,14 @@ public class MainActivity extends Activity {
     private void startContinuousVoice() {
         isContinuousListening = true;
         updateContinuousMicUi(true);
-        beginRecognizerSession();
+        beginRecognizerSession(true);
     }
 
     private void stopContinuousVoice() {
         isContinuousListening = false;
         mainHandler.removeCallbacks(restartListeningRunnable);
+        mainHandler.removeCallbacks(unmuteBeepRunnable);
+        unmuteBeepIfNeeded();
         updateContinuousMicUi(false);
         if (speechRecognizer != null) {
             try {
@@ -307,45 +436,101 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void muteBeepBriefly() {
+        if (audioManager == null || isBeepMuted) {
+            return;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                audioManager.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, AudioManager.ADJUST_MUTE, 0);
+                audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0);
+                isBeepMuted = true;
+                mainHandler.removeCallbacks(unmuteBeepRunnable);
+                mainHandler.postDelayed(unmuteBeepRunnable, 420);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void unmuteBeepIfNeeded() {
+        if (audioManager == null || !isBeepMuted) {
+            return;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                audioManager.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, AudioManager.ADJUST_UNMUTE, 0);
+                audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
+            }
+        } catch (Exception ignored) {
+        }
+        isBeepMuted = false;
+    }
+
     private void updateContinuousMicUi(boolean listening) {
+        boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
         if (listening) {
-            btnContinuousVoice.setBackgroundResource(R.drawable.bg_fab_mic_active);
+            btnContinuousVoice.setBackgroundResource(R.drawable.bg_fab_active);
             btnContinuousVoice.setImageResource(R.drawable.ic_stop_white);
+            tvListeningStatus.setText(R.string.listening_status);
             tvListeningStatus.setVisibility(View.VISIBLE);
         } else {
-            btnContinuousVoice.setBackgroundResource(R.drawable.bg_fab_mic);
+            btnContinuousVoice.setBackgroundResource(isAmber ? R.drawable.bg_fab_amber : R.drawable.bg_fab_navy);
             btnContinuousVoice.setImageResource(R.drawable.ic_mic_white);
+            btnContinuousVoice.setScaleX(1.0f);
+            btnContinuousVoice.setScaleY(1.0f);
             tvListeningStatus.setVisibility(View.GONE);
         }
     }
 
-    private void beginRecognizerSession() {
+    private void beginRecognizerSession(boolean silentStart) {
         if (!isContinuousListening) {
             return;
+        }
+        if (silentStart) {
+            muteBeepBriefly();
         }
         destroyRecognizer();
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
         speechRecognizer.setRecognitionListener(new RecognitionListener() {
             @Override
-            public void onReadyForSpeech(Bundle params) {}
+            public void onReadyForSpeech(Bundle params) {
+                if (isContinuousListening) {
+                    tvListeningStatus.setText(R.string.listening_status);
+                }
+            }
 
             @Override
             public void onBeginningOfSpeech() {}
 
             @Override
-            public void onRmsChanged(float rmsdB) {}
+            public void onRmsChanged(float rmsdB) {
+                if (!isContinuousListening) {
+                    return;
+                }
+                float clamped = Math.max(0f, Math.min(10f, rmsdB));
+                float scale = 1.0f + (clamped / 10f) * 0.16f;
+                btnContinuousVoice.setScaleX(scale);
+                btnContinuousVoice.setScaleY(scale);
+            }
 
             @Override
             public void onBufferReceived(byte[] buffer) {}
 
             @Override
-            public void onEndOfSpeech() {}
+            public void onEndOfSpeech() {
+                if (isContinuousListening) {
+                    btnContinuousVoice.setScaleX(1.0f);
+                    btnContinuousVoice.setScaleY(1.0f);
+                }
+            }
 
             @Override
             public void onError(int error) {
                 if (!isContinuousListening) {
                     return;
                 }
+                btnContinuousVoice.setScaleX(1.0f);
+                btnContinuousVoice.setScaleY(1.0f);
                 if (error == SpeechRecognizer.ERROR_NO_MATCH
                         || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
                         || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
@@ -372,12 +557,24 @@ public class MainActivity extends Activity {
                     }
                 }
                 if (isContinuousListening) {
+                    tvListeningStatus.setText(R.string.listening_status);
                     scheduleRestartListening();
                 }
             }
 
             @Override
-            public void onPartialResults(Bundle partialResults) {}
+            public void onPartialResults(Bundle partialResults) {
+                if (!isContinuousListening || partialResults == null) {
+                    return;
+                }
+                ArrayList<String> partial = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (partial != null && !partial.isEmpty()) {
+                    String liveText = partial.get(0);
+                    if (liveText != null && !liveText.trim().isEmpty()) {
+                        tvListeningStatus.setText("• " + liveText.trim());
+                    }
+                }
+            }
 
             @Override
             public void onEvent(int eventType, Bundle params) {}
@@ -387,7 +584,11 @@ public class MainActivity extends Activity {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR");
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR");
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L);
 
         try {
             speechRecognizer.startListening(intent);
@@ -399,7 +600,7 @@ public class MainActivity extends Activity {
 
     private void scheduleRestartListening() {
         mainHandler.removeCallbacks(restartListeningRunnable);
-        mainHandler.postDelayed(restartListeningRunnable, 220);
+        mainHandler.postDelayed(restartListeningRunnable, 180);
     }
 
     private void insertSpokenText(String spoken) {
@@ -431,7 +632,7 @@ public class MainActivity extends Activity {
         etNote.requestFocus();
     }
 
-    // --- Notes State & History ---
+    // --- Notes State, History & Help Dialogs ---
 
     private void loadInitialState() {
         notes = store.loadNotes();
@@ -550,10 +751,40 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void showHelpDialog() {
+        final Dialog dialog = new Dialog(this, R.style.SheetDialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_help);
+
+        View root = dialog.findViewById(R.id.dialogHelpRoot);
+        boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
+        root.setBackgroundResource(isAmber ? R.drawable.bg_dialog_card_amber : R.drawable.bg_dialog_card_navy);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+
+        ImageButton btnCloseHelp = dialog.findViewById(R.id.btnCloseHelp);
+        btnCloseHelp.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+
+        dialog.show();
+    }
+
     private void showHistoryDialog() {
-        final Dialog dialog = new Dialog(this, R.style.HistoryDialogTheme);
+        final Dialog dialog = new Dialog(this, R.style.SheetDialogTheme);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(R.layout.dialog_history);
+
+        View root = dialog.findViewById(R.id.dialogHistoryRoot);
+        boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
+        root.setBackgroundResource(isAmber ? R.drawable.bg_dialog_card_amber : R.drawable.bg_dialog_card_navy);
 
         Window window = dialog.getWindow();
         if (window != null) {
@@ -631,7 +862,12 @@ public class MainActivity extends Activity {
             ImageButton btnDelete = view.findViewById(R.id.btnDeleteItem);
 
             boolean isActive = currentNote != null && item.id.equals(currentNote.id);
-            itemRoot.setBackgroundResource(isActive ? R.drawable.bg_history_item_active : R.drawable.bg_history_item);
+            boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
+            if (isActive) {
+                itemRoot.setBackgroundResource(isAmber ? R.drawable.bg_history_item_active_amber : R.drawable.bg_history_item_active_navy);
+            } else {
+                itemRoot.setBackgroundResource(R.drawable.bg_history_item);
+            }
 
             tvTitle.setText(item.getFirstLine(getString(R.string.untitled_note)));
             String dateStr = PersianDateUtil.formatTimestamp(item.updatedAt);

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mohammad Hassan Ainesaz (محمد حسن آینه‌ساز)
+ * Copyright (c) 2026 Mohammad Ainesaz (محمد آینه‌ساز)
  * Email: ainesaz@gmail.com
  * All rights reserved.
  */
@@ -24,6 +24,10 @@ public class NoteStore {
     private static final String KEY_ACTIVE_ID = "active_note_id";
     private static final String KEY_AUTO_VOICE = "auto_voice_on_start";
     private static final String KEY_FONT_SIZE_SP = "note_font_size_sp";
+    private static final String KEY_THEME_MODE = "theme_mode";
+
+    public static final int THEME_NAVY = 0;
+    public static final int THEME_AMBER = 1;
 
     public static final float DEFAULT_FONT_SIZE_SP = 18f;
     public static final float MIN_FONT_SIZE_SP = 12f;
@@ -102,6 +106,14 @@ public class NoteStore {
     public void setFontSizeSp(float sp) {
         float clamped = Math.max(MIN_FONT_SIZE_SP, Math.min(MAX_FONT_SIZE_SP, sp));
         prefs.edit().putFloat(KEY_FONT_SIZE_SP, clamped).apply();
+    }
+
+    public int getThemeMode() {
+        return prefs.getInt(KEY_THEME_MODE, THEME_NAVY);
+    }
+
+    public void setThemeMode(int mode) {
+        prefs.edit().putInt(KEY_THEME_MODE, mode).apply();
     }
 
     public NoteItem createBlankNote() {

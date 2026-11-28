@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mohammad Hassan Ainesaz (محمد حسن آینه‌ساز)
+ * Copyright (c) 2026 Mohammad Ainesaz (محمد آینه‌ساز)
  * Email: ainesaz@gmail.com
  * All rights reserved.
  */

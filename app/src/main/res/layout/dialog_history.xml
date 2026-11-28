@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dialogHistoryRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_dialog_card"
+    android:background="@drawable/bg_dialog_card_navy"
     android:layoutDirection="rtl"
     android:orientation="vertical"
     android:padding="16dp">
@@ -19,7 +20,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/history_title"
-            android:textColor="@color/text_primary"
+            android:textColor="@color/navy_text_primary"
             android:textSize="16dp"
             android:textStyle="bold" />
 
@@ -27,9 +28,9 @@
             android:id="@+id/btnCloseHistory"
             android:layout_width="34dp"
             android:layout_height="34dp"
-            android:background="@drawable/bg_icon_circle"
+            android:background="@android:color/transparent"
             android:contentDescription="@string/cd_close_app"
-            android:padding="7dp"
+            android:padding="6dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_close" />
     </LinearLayout>
@@ -37,7 +38,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/divider_soft" />
+        android:background="@color/navy_divider" />
 
     <TextView
         android:id="@+id/tvEmptyHistory"
@@ -47,7 +48,7 @@
         android:paddingTop="28dp"
         android:paddingBottom="28dp"
         android:text="@string/history_empty"
-        android:textColor="@color/text_secondary"
+        android:textColor="@color/navy_text_secondary"
         android:textSize="14dp"
         android:visibility="gone" />
 
@@ -69,7 +70,7 @@
         android:gravity="center"
         android:maxLines="1"
         android:singleLine="true"
-        android:text="@string/copyright_notice_history"
+        android:text="@string/copyright_notice_dialog"
         android:textColor="@color/text_hint"
         android:textSize="11dp" />
 

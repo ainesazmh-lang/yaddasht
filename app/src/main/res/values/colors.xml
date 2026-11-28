@@ -1,16 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_paper">#FFFDF7</color>
-    <color name="bg_topbar">#F7F0DF</color>
-    <color name="divider_soft">#E9DEC6</color>
-    <color name="accent_amber">#D97706</color>
-    <color name="accent_amber_dark">#B45309</color>
-    <color name="accent_amber_light">#FEF3C7</color>
-    <color name="text_primary">#1F2937</color>
-    <color name="text_secondary">#6B7280</color>
+    <!-- Theme 0: Executive Ivory & Deep Navy (Design 3) -->
+    <color name="navy_bg_paper">#FDFCF8</color>
+    <color name="navy_bg_header">#FDFCF8</color>
+    <color name="navy_divider">#E6E2D8</color>
+    <color name="navy_accent">#1E3A5F</color>
+    <color name="navy_accent_light">#E8EEF5</color>
+    <color name="navy_text_primary">#1B2A41</color>
+    <color name="navy_text_secondary">#64748B</color>
+    <color name="navy_help_quiet">#B8B3A6</color>
+
+    <!-- Theme 1: Warm Paper & Amber (Classic Palette) -->
+    <color name="amber_bg_paper">#FFFDF7</color>
+    <color name="amber_bg_header">#F7F0DF</color>
+    <color name="amber_divider">#E9DEC6</color>
+    <color name="amber_accent">#D97706</color>
+    <color name="amber_accent_light">#FEF3C7</color>
+    <color name="amber_text_primary">#1F2937</color>
+    <color name="amber_text_secondary">#6B7280</color>
+    <color name="amber_help_quiet">#B5A894</color>
+
+    <!-- Shared Neutral & Semantic Colors -->
     <color name="text_hint">#9CA3AF</color>
-    <color name="danger_red">#DC2626</color>
+    <color name="danger_red">#C83737</color>
+    <color name="danger_red_active">#DC2626</color>
     <color name="danger_red_bg">#FEE2E2</color>
-    <color name="launcher_bg">#F59E0B</color>
+    <color name="launcher_bg">#1E3A5F</color>
     <color name="white">#FFFFFF</color>
 </resources>

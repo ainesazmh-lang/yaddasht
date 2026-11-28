@@ -13,13 +13,18 @@
     <string name="cd_continuous_voice">تایپ صوتی پیوسته فارسی</string>
     <string name="cd_zoom_in">بزرگ‌نمایی متن</string>
     <string name="cd_zoom_out">کوچک‌نمایی متن</string>
+    <string name="cd_theme_toggle">تغییر رنگ پوسته</string>
+    <string name="cd_help">راهنمای برنامه</string>
     <string name="voice_prompt">صحبت کنید (فارسی)…</string>
     <string name="voice_not_available">سرویس تایپ صوتی گوگل روی این گوشی فعال نیست.</string>
     <string name="mic_permission_needed">برای تایپ صوتی پیوسته، دسترسی میکروفن لازم است.</string>
-    <string name="listening_status">در حال گوش دادن… برای توقف دوباره بزنید</string>
+    <string name="listening_status">در حال گوش دادن… صحبت کنید</string>
     <string name="voice_network_error">اتصال به سرویس صوتی برقرار نشد.</string>
     <string name="cd_delete_note">حذف یادداشت</string>
     <string name="cd_close_app">بستن برنامه</string>
-    <string name="copyright_footer_main">تمامی حقوق این برنامه متعلق به محمد حسن آینه‌ساز است</string>
-    <string name="copyright_notice_history">© محمد حسن آینه‌ساز • ainesaz@gmail.com</string>
+    <string name="copyright_footer_main">تمامی حقوق این برنامه متعلق به محمد آینه‌ساز است</string>
+    <string name="copyright_notice_dialog">© محمد آینه‌ساز • ainesaz@gmail.com</string>
+
+    <string name="help_title">راهنمای سریع یادداشت</string>
+    <string name="help_body">• ذخیره خودکار: هر متنی که بنویسید یا بگویید بلافاصله ذخیره می‌شود و در مراجعه بعدی همان آخرین یادداشت باز خواهد شد.\n\n• یادداشت جدید و تاریخچه: برای ساخت یادداشت تازه دکمه «+ جدید» را بزنید؛ یادداشت‌های قبلی در «تاریخچه» با تاریخ شمسی نگهداری می‌شوند.\n\n• میکروفن بالا (تایپ صوتی سریع): برای یادداشت‌های کوتاه؛ بلافاصله پس از لمس آن صحبت کنید تا با سکوت بسته نشود. پس از پایان جمله، خودکار ذخیره و بسته می‌شود.\n\n• میکروفن بزرگ پایین (تایپ صوتی پیوسته): برای یادداشت‌های طولانی‌تر؛ حین صحبت کلمات به‌صورت زنده نمایش داده می‌شوند و با مکث قطع نمی‌شود (برای توقف دوباره همان دکمه را بزنید).\n\n• شروع خودکار میکروفن: با تیک زدن این گزینه، هر بار وارد برنامه شوید میکروفن بالا خودکار آماده ضبط می‌شود.\n\n• زوم و تغییر رنگ پوسته: با آیکون‌های ذره‌بین اندازه متن را تغییر دهید و با کلید دوطرفه کنار آن، رنگ پوسته را بین سرمه‌ای و کهربایی جابه‌جا کنید.\n\n• سطل زباله: یادداشت فعلی (یا هر ردیف در تاریخچه) را فوراً حذف می‌کند.</string>
 </resources>
