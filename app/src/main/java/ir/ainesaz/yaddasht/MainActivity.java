@@ -7,8 +7,11 @@ package ir.ainesaz.yaddasht;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -21,11 +24,14 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity {
+
+    private static final int REQ_VOICE_INPUT = 1001;
 
     private NoteStore store;
     private List<NoteItem> notes = new ArrayList<>();
@@ -51,6 +57,7 @@ public class MainActivity extends Activity {
         tvHistoryCount = findViewById(R.id.tvHistoryCount);
 
         View btnNewNote = findViewById(R.id.btnNewNote);
+        ImageButton btnVoiceInput = findViewById(R.id.btnVoiceInput);
         View btnHistory = findViewById(R.id.btnHistory);
         ImageButton btnDeleteCurrent = findViewById(R.id.btnDeleteCurrent);
         ImageButton btnClose = findViewById(R.id.btnClose);
@@ -77,6 +84,13 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 onNewNoteClicked();
+            }
+        });
+
+        btnVoiceInput.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startPersianVoiceInput();
             }
         });
 
@@ -107,6 +121,63 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         persistState();
+    }
+
+    private void startPersianVoiceInput() {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR");
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR");
+        intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, true);
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt));
+        try {
+            startActivityForResult(intent, REQ_VOICE_INPUT);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.voice_not_available, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_VOICE_INPUT && resultCode == RESULT_OK && data != null) {
+            ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (results != null && !results.isEmpty()) {
+                String spoken = results.get(0);
+                if (spoken != null && !spoken.trim().isEmpty()) {
+                    insertSpokenText(spoken.trim());
+                }
+            }
+        }
+    }
+
+    private void insertSpokenText(String spoken) {
+        Editable editable = etNote.getText();
+        int start = Math.max(0, etNote.getSelectionStart());
+        int end = Math.max(0, etNote.getSelectionEnd());
+        if (start > end) {
+            int tmp = start;
+            start = end;
+            end = tmp;
+        }
+        StringBuilder toInsert = new StringBuilder();
+        if (start > 0) {
+            char prev = editable.charAt(start - 1);
+            if (!Character.isWhitespace(prev)) {
+                toInsert.append(' ');
+            }
+        }
+        toInsert.append(spoken);
+        if (end < editable.length()) {
+            char next = editable.charAt(end);
+            if (!Character.isWhitespace(next)) {
+                toInsert.append(' ');
+            }
+        }
+        editable.replace(start, end, toInsert.toString());
+        int newCursor = Math.min(start + toInsert.length(), editable.length());
+        etNote.setSelection(newCursor);
+        etNote.requestFocus();
     }
 
     private void loadInitialState() {

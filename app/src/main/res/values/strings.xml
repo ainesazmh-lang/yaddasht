@@ -8,6 +8,9 @@
     <string name="history_empty">هنوز یادداشتی ذخیره نشده است.</string>
     <string name="untitled_note">یادداشت بدون متن</string>
     <string name="active_badge">در حال نمایش</string>
+    <string name="cd_voice_input">تایپ صوتی فارسی</string>
+    <string name="voice_prompt">صحبت کنید (فارسی)…</string>
+    <string name="voice_not_available">سرویس تایپ صوتی گوگل روی این گوشی فعال نیست.</string>
     <string name="cd_delete_note">حذف یادداشت</string>
     <string name="cd_close_app">بستن برنامه</string>
     <string name="copyright_notice">© محمد حسن آینه‌ساز • ainesaz@gmail.com</string>
