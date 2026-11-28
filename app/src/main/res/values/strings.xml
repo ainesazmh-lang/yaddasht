@@ -3,15 +3,23 @@
     <string name="app_name">یادداشت</string>
     <string name="btn_new">جدید</string>
     <string name="btn_history">تاریخچه</string>
+    <string name="cb_auto_voice">شروع خودکار میکروفن هنگام ورود</string>
     <string name="hint_write_note">اینجا بنویسید…</string>
     <string name="history_title">تاریخچه یادداشت‌ها</string>
     <string name="history_empty">هنوز یادداشتی ذخیره نشده است.</string>
     <string name="untitled_note">یادداشت بدون متن</string>
     <string name="active_badge">در حال نمایش</string>
     <string name="cd_voice_input">تایپ صوتی فارسی</string>
+    <string name="cd_continuous_voice">تایپ صوتی پیوسته فارسی</string>
+    <string name="cd_zoom_in">بزرگ‌نمایی متن</string>
+    <string name="cd_zoom_out">کوچک‌نمایی متن</string>
     <string name="voice_prompt">صحبت کنید (فارسی)…</string>
     <string name="voice_not_available">سرویس تایپ صوتی گوگل روی این گوشی فعال نیست.</string>
+    <string name="mic_permission_needed">برای تایپ صوتی پیوسته، دسترسی میکروفن لازم است.</string>
+    <string name="listening_status">در حال گوش دادن… برای توقف دوباره بزنید</string>
+    <string name="voice_network_error">اتصال به سرویس صوتی برقرار نشد.</string>
     <string name="cd_delete_note">حذف یادداشت</string>
     <string name="cd_close_app">بستن برنامه</string>
-    <string name="copyright_notice">© محمد حسن آینه‌ساز • ainesaz@gmail.com</string>
+    <string name="copyright_footer_main">تمامی حقوق این برنامه متعلق به محمد حسن آینه‌ساز است</string>
+    <string name="copyright_notice_history">© محمد حسن آینه‌ساز • ainesaz@gmail.com</string>
 </resources>

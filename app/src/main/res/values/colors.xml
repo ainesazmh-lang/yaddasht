@@ -4,6 +4,7 @@
     <color name="bg_topbar">#F7F0DF</color>
     <color name="divider_soft">#E9DEC6</color>
     <color name="accent_amber">#D97706</color>
+    <color name="accent_amber_dark">#B45309</color>
     <color name="accent_amber_light">#FEF3C7</color>
     <color name="text_primary">#1F2937</color>
     <color name="text_secondary">#6B7280</color>

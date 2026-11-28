@@ -20,7 +20,7 @@
             android:layout_weight="1"
             android:text="@string/history_title"
             android:textColor="@color/text_primary"
-            android:textSize="17sp"
+            android:textSize="16dp"
             android:textStyle="bold" />
 
         <ImageButton
@@ -48,7 +48,7 @@
         android:paddingBottom="28dp"
         android:text="@string/history_empty"
         android:textColor="@color/text_secondary"
-        android:textSize="15sp"
+        android:textSize="14dp"
         android:visibility="gone" />
 
     <ListView
@@ -65,9 +65,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
+        android:ellipsize="end"
         android:gravity="center"
-        android:text="@string/copyright_notice"
+        android:maxLines="1"
+        android:singleLine="true"
+        android:text="@string/copyright_notice_history"
         android:textColor="@color/text_hint"
-        android:textSize="11sp" />
+        android:textSize="11dp" />
 
 </LinearLayout>

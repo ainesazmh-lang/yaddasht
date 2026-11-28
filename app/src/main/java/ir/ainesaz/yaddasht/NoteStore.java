@@ -22,6 +22,13 @@ public class NoteStore {
     private static final String PREFS_NAME = "yaddasht_prefs";
     private static final String KEY_NOTES = "notes_json";
     private static final String KEY_ACTIVE_ID = "active_note_id";
+    private static final String KEY_AUTO_VOICE = "auto_voice_on_start";
+    private static final String KEY_FONT_SIZE_SP = "note_font_size_sp";
+
+    public static final float DEFAULT_FONT_SIZE_SP = 18f;
+    public static final float MIN_FONT_SIZE_SP = 12f;
+    public static final float MAX_FONT_SIZE_SP = 34f;
+    public static final float FONT_STEP_SP = 2f;
 
     private final SharedPreferences prefs;
 
@@ -75,6 +82,26 @@ public class NoteStore {
         } else {
             prefs.edit().putString(KEY_ACTIVE_ID, id).apply();
         }
+    }
+
+    public boolean isAutoVoiceEnabled() {
+        return prefs.getBoolean(KEY_AUTO_VOICE, false);
+    }
+
+    public void setAutoVoiceEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_AUTO_VOICE, enabled).apply();
+    }
+
+    public float getFontSizeSp() {
+        float saved = prefs.getFloat(KEY_FONT_SIZE_SP, DEFAULT_FONT_SIZE_SP);
+        if (saved < MIN_FONT_SIZE_SP) return MIN_FONT_SIZE_SP;
+        if (saved > MAX_FONT_SIZE_SP) return MAX_FONT_SIZE_SP;
+        return saved;
+    }
+
+    public void setFontSizeSp(float sp) {
+        float clamped = Math.max(MIN_FONT_SIZE_SP, Math.min(MAX_FONT_SIZE_SP, sp));
+        prefs.edit().putFloat(KEY_FONT_SIZE_SP, clamped).apply();
     }
 
     public NoteItem createBlankNote() {
