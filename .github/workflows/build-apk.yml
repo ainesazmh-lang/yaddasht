@@ -13,6 +13,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Prepare clean project from latest ZIP
+        id: prep
+        run: |
+          LATEST_ZIP=$(ls -1v Yaddasht-Android-GitHub-*.zip 2>/dev/null | tail -n 1 || true)
+          if [ -n "$LATEST_ZIP" ]; then
+            echo "Building from ZIP: $LATEST_ZIP"
+            rm -rf build_src
+            mkdir -p build_src
+            unzip -q "$LATEST_ZIP" -d build_src
+            echo "work_dir=build_src" >> $GITHUB_OUTPUT
+          else
+            echo "work_dir=." >> $GITHUB_OUTPUT
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -25,13 +39,14 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Debug APK
+        working-directory: ${{ steps.prep.outputs.work_dir }}
         run: gradle assembleDebug
 
       - name: Prepare APK artifact
-        run: cp app/build/outputs/apk/debug/app-debug.apk Yaddasht-v1.3.apk
+        run: cp "${{ steps.prep.outputs.work_dir }}/app/build/outputs/apk/debug/app-debug.apk" Yaddasht-APK.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Yaddasht-v1.3-APK
-          path: Yaddasht-v1.3.apk
+          name: Yaddasht-APK
+          path: Yaddasht-APK.apk
