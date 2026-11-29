@@ -23,11 +23,13 @@
     <!-- Shared Neutral & Semantic Colors -->
     <color name="text_hint">#9CA3AF</color>
     <color name="danger_red">#C83737</color>
+    <color name="danger_red_active">#DC2626</color>
+    <color name="danger_red_bg">#FEE2E2</color>
     <color name="recording_emerald">#0F766E</color>
     <color name="launcher_bg">#F59E0B</color>
     <color name="white">#FFFFFF</color>
 
-    <!-- Backward-compatibility aliases -->
+    <!-- Backward-compatibility aliases for smooth GitHub upgrades -->
     <color name="bg_paper">#FFFDF7</color>
     <color name="bg_topbar">#F7F0DF</color>
     <color name="divider_soft">#E9DEC6</color>
@@ -36,6 +38,4 @@
     <color name="accent_amber_light">#FEF3C7</color>
     <color name="text_primary">#1F2937</color>
     <color name="text_secondary">#6B7280</color>
-    <color name="danger_red_active">#DC2626</color>
-    <color name="danger_red_bg">#FEE2E2</color>
 </resources>

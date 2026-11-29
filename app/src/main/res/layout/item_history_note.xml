@@ -9,7 +9,7 @@
     android:orientation="horizontal"
     android:paddingStart="14dp"
     android:paddingTop="10dp"
-    android:paddingEnd="10dp"
+    android:paddingEnd="8dp"
     android:paddingBottom="10dp">
 
     <LinearLayout
@@ -17,7 +17,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:paddingEnd="8dp">
+        android:paddingEnd="6dp">
 
         <TextView
             android:id="@+id/tvNoteTitle"
@@ -42,14 +42,26 @@
     </LinearLayout>
 
     <ImageButton
+        android:id="@+id/btnCopyItem"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/cd_copy_note"
+        android:focusable="false"
+        android:focusableInTouchMode="false"
+        android:padding="8dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_copy" />
+
+    <ImageButton
         android:id="@+id/btnDeleteItem"
-        android:layout_width="38dp"
-        android:layout_height="38dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
         android:background="@android:color/transparent"
         android:contentDescription="@string/cd_delete_note"
         android:focusable="false"
         android:focusableInTouchMode="false"
-        android:padding="8dp"
+        android:padding="7dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_delete" />
 

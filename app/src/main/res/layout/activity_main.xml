@@ -7,7 +7,6 @@
     android:layoutDirection="rtl"
     android:orientation="vertical">
 
-    <!-- Header Container (Design 3: clean, borderless, 2 hairline dividers) -->
     <LinearLayout
         android:id="@+id/headerContainer"
         android:layout_width="match_parent"
@@ -15,7 +14,6 @@
         android:background="@color/amber_bg_header"
         android:orientation="vertical">
 
-        <!-- Row 1: +New, Quick Mic (44dp borderless), History (borderless), Help ? (bare), Trash, Close -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="52dp"
@@ -136,14 +134,12 @@
                 android:src="@drawable/ic_close" />
         </LinearLayout>
 
-        <!-- Hairline Divider 1 -->
         <View
             android:id="@+id/dividerHeaderMid"
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="@color/amber_divider" />
 
-        <!-- Row 2: Auto-voice Checkbox + Theme Switch + Zoom In / Zoom Out -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="40dp"
@@ -201,7 +197,6 @@
                 android:src="@drawable/ic_zoom_out" />
         </LinearLayout>
 
-        <!-- Hairline Divider 2 -->
         <View
             android:id="@+id/dividerHeaderBottom"
             android:layout_width="match_parent"
@@ -209,7 +204,6 @@
             android:background="@color/amber_divider" />
     </LinearLayout>
 
-    <!-- Plain, Lineless Note Canvas + Floating Continuous Mic Button (Bottom-Right) -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -270,7 +264,6 @@
             android:src="@drawable/ic_mic_white" />
     </FrameLayout>
 
-    <!-- Subtle Single-Line Bottom Copyright Footer -->
     <TextView
         android:id="@+id/tvCopyrightFooter"
         android:layout_width="match_parent"

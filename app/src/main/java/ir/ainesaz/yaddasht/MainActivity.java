@@ -16,10 +16,14 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -72,9 +76,10 @@ public class MainActivity extends Activity {
 
     // Auto-voice on launch & return from background (Back / Home)
     private boolean launchingQuickVoice = false;
+    private boolean quickVoiceLaunchedOffline = false;
     private boolean wentToBackground = false;
 
-    // Continuous in-app SpeechRecognizer + silent restart beep muting
+    // Reusable SpeechRecognizer for fast continuous dictation
     private SpeechRecognizer speechRecognizer;
     private boolean isContinuousListening = false;
     private AudioManager audioManager;
@@ -85,7 +90,7 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             if (isContinuousListening && !isFinishing()) {
-                beginRecognizerSession(true);
+                startRecognizerListening(true, false);
             }
         }
     };
@@ -297,7 +302,23 @@ public class MainActivity extends Activity {
         }, 260);
     }
 
-    // --- Theme Switching (Default Warm Amber vs Executive Navy) ---
+    private boolean isNetworkAvailable() {
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Network active = cm.getActiveNetwork();
+            if (active == null) {
+                return false;
+            }
+            NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        }
+        return true;
+    }
+
+    // --- Theme Switching ---
 
     private void applyTheme() {
         boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
@@ -350,14 +371,24 @@ public class MainActivity extends Activity {
         store.setFontSizeSp(currentFontSizeSp);
     }
 
-    // --- Quick Voice Input (Header Mic: Google Popup RecognizerIntent) ---
+    // --- Quick Voice Input (Header Mic: RecognizerIntent with offline preference when offline) ---
 
     private void startPersianQuickVoiceInput() {
+        boolean online = isNetworkAvailable();
+        quickVoiceLaunchedOffline = !online;
+
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR");
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR");
         intent.putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt));
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 10000L);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 5000L);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 5000L);
+        if (!online) {
+            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        }
+
         try {
             launchingQuickVoice = true;
             startActivityForResult(intent, REQ_QUICK_VOICE);
@@ -380,11 +411,14 @@ public class MainActivity extends Activity {
                         insertSpokenText(spoken.trim());
                     }
                 }
+            } else if (quickVoiceLaunchedOffline && !isNetworkAvailable()) {
+                Toast.makeText(this, R.string.voice_offline_needed, Toast.LENGTH_LONG).show();
             }
+            quickVoiceLaunchedOffline = false;
         }
     }
 
-    // --- Continuous Voice Input (Bottom-Right FAB: Calm Emerald + Live Partial Results + Silent Restart) ---
+    // --- Fast Continuous Voice Input (Reuses single SpeechRecognizer instance) ---
 
     private void requestAndStartContinuousVoice() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
@@ -414,7 +448,7 @@ public class MainActivity extends Activity {
     private void startContinuousVoice() {
         isContinuousListening = true;
         updateContinuousMicUi(true);
-        beginRecognizerSession(true);
+        startRecognizerListening(true, false);
     }
 
     private void stopContinuousVoice() {
@@ -451,7 +485,7 @@ public class MainActivity extends Activity {
                 audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0);
                 isBeepMuted = true;
                 mainHandler.removeCallbacks(unmuteBeepRunnable);
-                mainHandler.postDelayed(unmuteBeepRunnable, 420);
+                mainHandler.postDelayed(unmuteBeepRunnable, 360);
             }
         } catch (Exception ignored) {
         }
@@ -489,14 +523,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void beginRecognizerSession(boolean silentStart) {
-        if (!isContinuousListening) {
+    private void ensureRecognizerInitialized() {
+        if (speechRecognizer != null) {
             return;
         }
-        if (silentStart) {
-            muteBeepBriefly();
-        }
-        destroyRecognizer();
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
         speechRecognizer.setRecognitionListener(new RecognitionListener() {
             @Override
@@ -538,14 +568,16 @@ public class MainActivity extends Activity {
                 }
                 btnContinuousVoice.setScaleX(1.0f);
                 btnContinuousVoice.setScaleY(1.0f);
-                if (error == SpeechRecognizer.ERROR_NO_MATCH
-                        || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-                        || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
-                        || error == SpeechRecognizer.ERROR_CLIENT) {
+                if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
                     scheduleRestartListening();
+                } else if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) {
+                    startRecognizerListening(true, true);
                 } else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                     stopContinuousVoice();
                     Toast.makeText(MainActivity.this, R.string.mic_permission_needed, Toast.LENGTH_SHORT).show();
+                } else if (!isNetworkAvailable()) {
+                    stopContinuousVoice();
+                    Toast.makeText(MainActivity.this, R.string.voice_offline_needed, Toast.LENGTH_LONG).show();
                 } else {
                     stopContinuousVoice();
                     Toast.makeText(MainActivity.this, R.string.voice_network_error, Toast.LENGTH_SHORT).show();
@@ -586,6 +618,19 @@ public class MainActivity extends Activity {
             @Override
             public void onEvent(int eventType, Bundle params) {}
         });
+    }
+
+    private void startRecognizerListening(boolean silentStart, boolean forceRecreate) {
+        if (!isContinuousListening) {
+            return;
+        }
+        if (silentStart) {
+            muteBeepBriefly();
+        }
+        if (forceRecreate) {
+            destroyRecognizer();
+        }
+        ensureRecognizerInitialized();
 
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
@@ -596,6 +641,9 @@ public class MainActivity extends Activity {
         intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L);
         intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L);
         intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L);
+        if (!isNetworkAvailable()) {
+            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        }
 
         try {
             speechRecognizer.startListening(intent);
@@ -607,7 +655,30 @@ public class MainActivity extends Activity {
 
     private void scheduleRestartListening() {
         mainHandler.removeCallbacks(restartListeningRunnable);
-        mainHandler.postDelayed(restartListeningRunnable, 180);
+        mainHandler.postDelayed(restartListeningRunnable, 80);
+    }
+
+    private void triggerOfflinePersianDownload() {
+        if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isRecognitionAvailable(this)) {
+            try {
+                ensureRecognizerInitialized();
+                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR");
+                speechRecognizer.triggerModelDownload(intent);
+                Toast.makeText(this, R.string.offline_download_requested, Toast.LENGTH_LONG).show();
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            startActivity(new Intent("android.settings.VOICE_INPUT_SETTINGS"));
+            Toast.makeText(this, R.string.offline_settings_opened, Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_SETTINGS));
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void insertSpokenText(String spoken) {
@@ -637,6 +708,15 @@ public class MainActivity extends Activity {
         int newCursor = Math.min(start + toInsert.length(), editable.length());
         etNote.setSelection(newCursor);
         etNote.requestFocus();
+    }
+
+    private void copyToClipboard(String label, String text, int toastResId) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            ClipData clip = ClipData.newPlainText(label, text);
+            clipboard.setPrimaryClip(clip);
+            Toast.makeText(this, toastResId, Toast.LENGTH_SHORT).show();
+        }
     }
 
     // --- Notes State, History & Help Dialogs ---
@@ -766,16 +846,19 @@ public class MainActivity extends Activity {
         View root = dialog.findViewById(R.id.dialogHelpRoot);
         View supportBox = dialog.findViewById(R.id.supportBox);
         TextView btnCopyCard = dialog.findViewById(R.id.btnCopyCard);
+        TextView btnOfflineVoiceSetup = dialog.findViewById(R.id.btnOfflineVoiceSetup);
 
         boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
         root.setBackgroundResource(isAmber ? R.drawable.bg_dialog_card_amber : R.drawable.bg_dialog_card_navy);
         supportBox.setBackgroundResource(isAmber ? R.drawable.bg_support_box_amber : R.drawable.bg_support_box_navy);
         btnCopyCard.setBackgroundResource(isAmber ? R.drawable.bg_btn_primary_amber : R.drawable.bg_btn_primary_navy);
+        btnOfflineVoiceSetup.setBackgroundResource(isAmber ? R.drawable.bg_btn_outline_amber : R.drawable.bg_btn_outline_navy);
+        btnOfflineVoiceSetup.setTextColor(getColorCompat(isAmber ? R.color.amber_accent : R.color.navy_accent));
 
         Window window = dialog.getWindow();
         if (window != null) {
             int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
-            int maxHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.80f);
+            int maxHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.82f);
             window.setLayout(width, maxHeight);
         }
 
@@ -787,15 +870,17 @@ public class MainActivity extends Activity {
             }
         });
 
+        btnOfflineVoiceSetup.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                triggerOfflinePersianDownload();
+            }
+        });
+
         btnCopyCard.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                if (clipboard != null) {
-                    ClipData clip = ClipData.newPlainText("CardNumber", getString(R.string.support_card_raw));
-                    clipboard.setPrimaryClip(clip);
-                    Toast.makeText(MainActivity.this, R.string.card_copied_toast, Toast.LENGTH_SHORT).show();
-                }
+                copyToClipboard("CardNumber", getString(R.string.support_card_raw), R.string.card_copied_toast);
             }
         });
 
@@ -884,6 +969,7 @@ public class MainActivity extends Activity {
             View itemRoot = view.findViewById(R.id.itemRoot);
             TextView tvTitle = view.findViewById(R.id.tvNoteTitle);
             TextView tvMeta = view.findViewById(R.id.tvNoteMeta);
+            ImageButton btnCopy = view.findViewById(R.id.btnCopyItem);
             ImageButton btnDelete = view.findViewById(R.id.btnDeleteItem);
 
             boolean isActive = currentNote != null && item.id.equals(currentNote.id);
@@ -909,6 +995,13 @@ public class MainActivity extends Activity {
                     store.setActiveNoteId(currentNote.id);
                     displayCurrentNote();
                     dialog.dismiss();
+                }
+            });
+
+            btnCopy.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    copyToClipboard("Note", item.text, R.string.note_copied_toast);
                 }
             });
 
