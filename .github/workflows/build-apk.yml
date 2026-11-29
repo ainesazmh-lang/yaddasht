@@ -16,7 +16,7 @@ jobs:
       - name: Prepare clean project from latest ZIP (if present)
         id: prep
         run: |
-          LATEST_ZIP=$(ls -1v Yaddasht-Android-GitHub-*.zip 2>/dev/null | tail -n 1 || true)
+          LATEST_ZIP=$(ls -1v *.zip 2>/dev/null | tail -n 1 || true)
           if [ -n "$LATEST_ZIP" ]; then
             echo "Building from ZIP: $LATEST_ZIP"
             rm -rf build_src
@@ -27,7 +27,7 @@ jobs:
             WORK_DIR="."
           fi
           VER=$(grep -oE 'versionName\s+"[^"]+"' "$WORK_DIR/app/build.gradle" | head -n1 | cut -d'"' -f2)
-          [ -z "$VER" ] && VER="1.5"
+          [ -z "$VER" ] && VER="1.6"
           echo "work_dir=$WORK_DIR" >> $GITHUB_OUTPUT
           echo "version=$VER" >> $GITHUB_OUTPUT
 
