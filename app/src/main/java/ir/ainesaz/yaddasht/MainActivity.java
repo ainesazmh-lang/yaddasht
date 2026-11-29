@@ -23,7 +23,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -658,54 +657,6 @@ public class MainActivity extends Activity {
         mainHandler.postDelayed(restartListeningRunnable, 80);
     }
 
-    private void openPhoneVoiceSettings() {
-        try {
-            startActivity(new Intent("android.settings.VOICE_INPUT_SETTINGS"));
-            Toast.makeText(this, R.string.offline_settings_opened, Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-            try {
-                startActivity(new Intent(Settings.ACTION_SETTINGS));
-            } catch (Exception ignored) {
-            }
-        }
-    }
-
-    private void showOfflineVoiceGuideDialog() {
-        final Dialog dialog = new Dialog(this, R.style.SheetDialogTheme);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_offline_voice);
-
-        View root = dialog.findViewById(R.id.dialogOfflineRoot);
-        TextView btnOpenSettings = dialog.findViewById(R.id.btnOpenVoiceSettings);
-
-        boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
-        root.setBackgroundResource(isAmber ? R.drawable.bg_dialog_card_amber : R.drawable.bg_dialog_card_navy);
-        btnOpenSettings.setBackgroundResource(isAmber ? R.drawable.bg_btn_primary_amber : R.drawable.bg_btn_primary_navy);
-
-        Window window = dialog.getWindow();
-        if (window != null) {
-            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
-            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
-        }
-
-        ImageButton btnCloseOffline = dialog.findViewById(R.id.btnCloseOffline);
-        btnCloseOffline.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dialog.dismiss();
-            }
-        });
-
-        btnOpenSettings.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openPhoneVoiceSettings();
-            }
-        });
-
-        dialog.show();
-    }
-
     private void insertSpokenText(String spoken) {
         Editable editable = etNote.getText();
         int start = Math.max(0, etNote.getSelectionStart());
@@ -871,14 +822,11 @@ public class MainActivity extends Activity {
         View root = dialog.findViewById(R.id.dialogHelpRoot);
         View supportBox = dialog.findViewById(R.id.supportBox);
         TextView btnCopyCard = dialog.findViewById(R.id.btnCopyCard);
-        TextView btnOfflineVoiceSetup = dialog.findViewById(R.id.btnOfflineVoiceSetup);
 
         boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
         root.setBackgroundResource(isAmber ? R.drawable.bg_dialog_card_amber : R.drawable.bg_dialog_card_navy);
         supportBox.setBackgroundResource(isAmber ? R.drawable.bg_support_box_amber : R.drawable.bg_support_box_navy);
         btnCopyCard.setBackgroundResource(isAmber ? R.drawable.bg_btn_primary_amber : R.drawable.bg_btn_primary_navy);
-        btnOfflineVoiceSetup.setBackgroundResource(isAmber ? R.drawable.bg_btn_outline_amber : R.drawable.bg_btn_outline_navy);
-        btnOfflineVoiceSetup.setTextColor(getColorCompat(isAmber ? R.color.amber_accent : R.color.navy_accent));
 
         Window window = dialog.getWindow();
         if (window != null) {
@@ -892,13 +840,6 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 dialog.dismiss();
-            }
-        });
-
-        btnOfflineVoiceSetup.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showOfflineVoiceGuideDialog();
             }
         });
 
