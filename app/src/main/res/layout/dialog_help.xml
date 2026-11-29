@@ -52,19 +52,10 @@
             android:orientation="vertical">
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:lineSpacingMultiplier="1.35"
-                android:text="@string/help_body"
-                android:textColor="@color/amber_text_primary"
-                android:textDirection="rtl"
-                android:textSize="13dp" />
-
-            <TextView
                 android:id="@+id/btnOfflineVoiceSetup"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginTop="12dp"
+                android:layout_height="40dp"
+                android:layout_marginBottom="14dp"
                 android:background="@drawable/bg_btn_outline_amber"
                 android:clickable="true"
                 android:focusable="true"
@@ -73,6 +64,15 @@
                 android:textColor="@color/amber_accent"
                 android:textSize="12.5dp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingMultiplier="1.35"
+                android:text="@string/help_body"
+                android:textColor="@color/amber_text_primary"
+                android:textDirection="rtl"
+                android:textSize="13dp" />
 
             <!-- Bordered Voluntary Support Card (Donate) with Copy Button -->
             <LinearLayout

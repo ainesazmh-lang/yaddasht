@@ -412,7 +412,7 @@ public class MainActivity extends Activity {
                     }
                 }
             } else if (quickVoiceLaunchedOffline && !isNetworkAvailable()) {
-                Toast.makeText(this, R.string.voice_offline_needed, Toast.LENGTH_LONG).show();
+                Toast.makeText(this, R.string.voice_offline_needed, Toast.LENGTH_SHORT).show();
             }
             quickVoiceLaunchedOffline = false;
         }
@@ -577,7 +577,7 @@ public class MainActivity extends Activity {
                     Toast.makeText(MainActivity.this, R.string.mic_permission_needed, Toast.LENGTH_SHORT).show();
                 } else if (!isNetworkAvailable()) {
                     stopContinuousVoice();
-                    Toast.makeText(MainActivity.this, R.string.voice_offline_needed, Toast.LENGTH_LONG).show();
+                    Toast.makeText(MainActivity.this, R.string.voice_offline_needed, Toast.LENGTH_SHORT).show();
                 } else {
                     stopContinuousVoice();
                     Toast.makeText(MainActivity.this, R.string.voice_network_error, Toast.LENGTH_SHORT).show();
@@ -658,27 +658,52 @@ public class MainActivity extends Activity {
         mainHandler.postDelayed(restartListeningRunnable, 80);
     }
 
-    private void triggerOfflinePersianDownload() {
-        if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isRecognitionAvailable(this)) {
-            try {
-                ensureRecognizerInitialized();
-                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR");
-                speechRecognizer.triggerModelDownload(intent);
-                Toast.makeText(this, R.string.offline_download_requested, Toast.LENGTH_LONG).show();
-                return;
-            } catch (Exception ignored) {
-            }
-        }
+    private void openPhoneVoiceSettings() {
         try {
             startActivity(new Intent("android.settings.VOICE_INPUT_SETTINGS"));
-            Toast.makeText(this, R.string.offline_settings_opened, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.offline_settings_opened, Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             try {
                 startActivity(new Intent(Settings.ACTION_SETTINGS));
             } catch (Exception ignored) {
             }
         }
+    }
+
+    private void showOfflineVoiceGuideDialog() {
+        final Dialog dialog = new Dialog(this, R.style.SheetDialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_offline_voice);
+
+        View root = dialog.findViewById(R.id.dialogOfflineRoot);
+        TextView btnOpenSettings = dialog.findViewById(R.id.btnOpenVoiceSettings);
+
+        boolean isAmber = (currentThemeMode == NoteStore.THEME_AMBER);
+        root.setBackgroundResource(isAmber ? R.drawable.bg_dialog_card_amber : R.drawable.bg_dialog_card_navy);
+        btnOpenSettings.setBackgroundResource(isAmber ? R.drawable.bg_btn_primary_amber : R.drawable.bg_btn_primary_navy);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+
+        ImageButton btnCloseOffline = dialog.findViewById(R.id.btnCloseOffline);
+        btnCloseOffline.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+
+        btnOpenSettings.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openPhoneVoiceSettings();
+            }
+        });
+
+        dialog.show();
     }
 
     private void insertSpokenText(String spoken) {
@@ -873,7 +898,7 @@ public class MainActivity extends Activity {
         btnOfflineVoiceSetup.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                triggerOfflinePersianDownload();
+                showOfflineVoiceGuideDialog();
             }
         });
 
